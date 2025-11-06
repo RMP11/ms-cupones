@@ -1,0 +1,47 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Cupon {
+  id            String            @id @default(cuid())
+  codigo        String            @unique
+  descripcion   String?
+  tipoDescuento TipoDescuento
+  valorDescuento Float            // Ej: 10 = 10% si es PORCENTAJE, o 10 Bs si es FIJO
+  usosMaximos   Int?              // null = uso ilimitado
+  usosRealizados Int              @default(0)
+  fechaInicio   DateTime
+  fechaFin      DateTime?
+  activo        Boolean           @default(true)
+
+  // Relación para saber quién lo usó
+  redenciones   RedencionCupon[]
+}
+
+model RedencionCupon {
+  id        String   @id @default(cuid())
+  cuponId   String
+  usuarioId String
+  fechaUso  DateTime @default(now())
+
+  cupon     Cupon    @relation(fields: [cuponId], references: [id])
+
+  @@unique([cuponId, usuarioId])
+}
+
+enum TipoDescuento {
+  PORCENTAJE // Ej: 10% de descuento
+  FIJO       // Ej: Bs 20 de descuento directo
+}
