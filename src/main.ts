@@ -1,24 +1,27 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
+import { Partitioners } from "kafkajs";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  await app.listen(process.env.PORT ?? 3000);
-
-  const kafkaMicroservice = app.connectMicroservice<MicroserviceOptions>({
+  
+  app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.KAFKA,
     options: {
       client: {
-        brokers: ['broker:29092'],
+        clientId: 'cupon-consumer',
+        brokers: ['kafka:9092'],
       },
       consumer: {
-        groupId: 'cupones-group',
-        heartbeatInterval: 10000,
+        groupId: 'cupon-service-consumer',
       },
     },
   });
 
-  await kafkaMicroservice.listen(); // empieza a escuchar Kafka
+  await app.startAllMicroservices();
+
+  await app.listen(process.env.PORT ?? 3000);
+
 }
 bootstrap();
